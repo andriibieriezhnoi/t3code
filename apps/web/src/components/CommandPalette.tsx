@@ -257,7 +257,6 @@ import {
   selectCommandPaletteClientSettings,
   useEnvironmentLookups,
   useProjectLookups,
-  useSortedProjectGroups,
 } from "./CommandPaletteLookups";
 import {
   buildNewThreadInProjectItems,
@@ -311,6 +310,10 @@ import {
   readScopedIssueSearch as readIssueListPreferences,
   readScopedPullRequestSearch as readPullRequestListPreferences,
 } from "~/fork/lists/scopedListSearch";
+import {
+  useIsRecentInSpace,
+  useSpaceProjectGroups as useSortedProjectGroups,
+} from "~/fork/spaces/spaceFilters";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
@@ -1211,7 +1214,9 @@ function OpenCommandPaletteDialog(props: {
   const activeThreadValue = activeThread
     ? `thread:${activeThread.environmentId}:${activeThread.id}`
     : null;
+  const isRecentInSpace = useIsRecentInSpace();
   const recentThreadItems = allThreadItems
+    .filter(isRecentInSpace)
     .filter((item) => item.value !== activeThreadValue)
     .toSorted(
       (left, right) =>

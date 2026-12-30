@@ -23,6 +23,8 @@ interface ProjectQuickSwitchProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly groups: readonly SidebarProjectSnapshot[];
+  /** Listed ahead of the other space's projects. */
+  readonly isInOpenSpace: (group: SidebarProjectSnapshot) => boolean;
   readonly pinnedGroups: readonly SidebarProjectSnapshot[];
   readonly folderNameOf: (group: SidebarProjectSnapshot) => string | undefined;
   readonly onOpenProject: (group: SidebarProjectSnapshot) => void;
@@ -61,6 +63,7 @@ export function ProjectQuickSwitch(props: ProjectQuickSwitchProps) {
 
 function ProjectSwitchDialog({
   groups,
+  isInOpenSpace,
   folderNameOf,
   onOpenProject,
   onOpenChange,
@@ -81,7 +84,12 @@ function ProjectSwitchDialog({
         text.toLocaleLowerCase().includes(needle),
       ),
     )
-    .toSorted((a, b) => nameRank(a) - nameRank(b) || activeAt(b) - activeAt(a))
+    .toSorted(
+      (a, b) =>
+        Number(isInOpenSpace(b)) - Number(isInOpenSpace(a)) ||
+        nameRank(a) - nameRank(b) ||
+        activeAt(b) - activeAt(a),
+    )
     .map((group): CommandPaletteActionItem => ({
       kind: "action",
       value: `project-switch:${group.projectKey}`,

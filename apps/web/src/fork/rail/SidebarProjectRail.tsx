@@ -41,6 +41,10 @@ import {
   PROJECT_SWITCH_SHORTCUT_LABEL,
   ProjectQuickSwitch,
 } from "./ProjectQuickSwitch";
+import { SpaceSwitcher } from "~/fork/spaces/SpaceSwitcher";
+import { spaceOfGroup } from "~/fork/spaces/spaces.logic";
+import { useSpaceStore } from "~/fork/spaces/spaceStore";
+import { useSpaces } from "~/fork/spaces/useSpaces";
 import { unreadProjectsAtom } from "./unreadProjects";
 import { buildProjectRailSections } from "./projectRail.logic";
 import {
@@ -275,8 +279,8 @@ export interface SidebarProjectRailProps {
 
 /** Slack-style column of projects; clicking one scopes the thread list to it. */
 export function SidebarProjectRail({
-  scopeGroups,
-  projectScopeKeys,
+  scopeGroups: allGroups,
+  projectScopeKeys: scopeKeys,
   environments,
   excludedEnvironmentIds,
   environmentMachineById,
@@ -291,6 +295,13 @@ export function SidebarProjectRail({
   const gt = useGT();
   const { canExpand, expanded } = useProjectRailWidth();
   const setExpanded = useProjectRailStore((state) => state.setExpanded);
+  const spaces = useSpaces({
+    groups: allGroups,
+    scopeKeys,
+    setScopeKeys: onSetProjectScopeKeys,
+  });
+  const assignedSpaces = useSpaceStore((state) => state.assigned);
+  const { spaceGroups: scopeGroups, selectedKeys: projectScopeKeys } = spaces;
   const folders = useProjectRailStore((state) => state.folders);
   const folderIdByProjectKey = useProjectRailStore((state) => state.folderIdByProjectKey);
   const moveProject = useProjectRailStore((state) => state.moveProject);
@@ -318,9 +329,6 @@ export function SidebarProjectRail({
   // Section ids whose idle projects are listed; an empty id is the section in no folder.
   const [switchOpen, setSwitchOpen] = useState(false);
   const [openIdle, setOpenIdle] = useState<ReadonlySet<string>>(new Set());
-  const openProject = (project: SidebarProjectSnapshot) => {
-    onSetProjectScopeKeys([project.projectKey]);
-  };
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
   const draggedGroup =
@@ -385,9 +393,11 @@ export function SidebarProjectRail({
         if (draggedGroup) moveProject(draggedGroup.projectKey, folderId);
       },
     );
+  const isUnread = (project: SidebarProjectSnapshot) =>
+    project.memberProjectRefs.some((ref) => unreadProjects.has(projectRefKey(ref)));
   const renderProject = (project: SidebarProjectSnapshot) => {
     const pinnedIndex = pinnedGroups.indexOf(project);
-    const unread = project.memberProjectRefs.some((ref) => unreadProjects.has(projectRefKey(ref)));
+    const unread = isUnread(project);
     return (
       <RailButton
         key={project.projectKey}
@@ -397,8 +407,8 @@ export function SidebarProjectRail({
         shortcut={pinnedIndex === -1 ? null : pinnedProjectShortcutLabel(pinnedIndex)}
         selected={projectScopeKeys.includes(project.projectKey)}
         onClick={(event) => {
-          if (event.shiftKey) onToggleProjectScopeKey(project.projectKey);
-          else openProject(project);
+          if (event.shiftKey) spaces.toggleProject(project, onToggleProjectScopeKey);
+          else spaces.openProject(project);
         }}
         onContextMenu={(event) => {
           event.preventDefault();
@@ -437,10 +447,22 @@ export function SidebarProjectRail({
           expanded ? "w-50 gap-0.5" : "w-13 gap-1.5",
         )}
       >
+        <SpaceSwitcher
+          current={spaces.current}
+          expanded={expanded}
+          buttonClassName={railButtonClassName(false)}
+          hasProjects={spaces.hasProjects}
+          hasUnread={(space) =>
+            allGroups.some(
+              (group) => spaceOfGroup(assignedSpaces, group) === space && isUnread(group),
+            )
+          }
+          onOpen={(space) => spaces.openSpace(space)}
+        />
         <RailButton
           label={gt`All projects`}
           selected={projectScopeKeys.length === 0}
-          onClick={() => onSetProjectScopeKeys([])}
+          onClick={spaces.showAll}
         >
           <LayoutGridIcon className="size-4.5 shrink-0" />
         </RailButton>
@@ -469,7 +491,9 @@ export function SidebarProjectRail({
             const foldedCount = idle.length - listedIdle.length;
             return (
               <Fragment key={id}>
-                {folder && expanded ? (
+                {folder &&
+                shown.length + idle.length === 0 &&
+                spaces.current !== null ? null : folder && expanded ? (
                   <RailFolderHeader folder={folder} drop={folderDropHandlers(folder.id)} />
                 ) : folders.length > 0 && index > 0 ? (
                   <RailDivider />
@@ -571,10 +595,11 @@ export function SidebarProjectRail({
       <ProjectQuickSwitch
         open={switchOpen}
         onOpenChange={setSwitchOpen}
-        groups={scopeGroups}
+        groups={allGroups}
+        isInOpenSpace={(group) => scopeGroups.includes(group)}
         pinnedGroups={pinnedGroups}
         folderNameOf={(group) => folderOf(group)?.name}
-        onOpenProject={openProject}
+        onOpenProject={spaces.openProject}
       />
     </RailExpandedContext>
   );

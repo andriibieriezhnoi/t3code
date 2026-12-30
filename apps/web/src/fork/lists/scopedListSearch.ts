@@ -9,6 +9,7 @@ import {
   readPullRequestListPreferences,
   type PullRequestListPreferences,
 } from "~/components/pullRequest/pullRequestListPreferences";
+import { isProjectInOpenSpace } from "~/fork/spaces/spaceFilters";
 import { getClientSettings } from "~/hooks/useSettings";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import {
@@ -79,7 +80,7 @@ function readAppliedIssueScope(): AppliedIssueScope | null {
 }
 
 /**
- * The remembered issue filters, narrowed to the one project the sidebar shows. The page can only
+ * The remembered issue filters, narrowed to the one project or the space the sidebar shows. The page can only
  * hide projects and remembers which, so the user's own choice is kept aside for "All projects".
  */
 export function readScopedIssueSearch(): IssueListPreferences {
@@ -90,13 +91,19 @@ export function readScopedIssueSearch(): IssueListPreferences {
       ? last.replaced
       : saved.hideProjects;
   const project = readSoleScopedProject();
-  if (project === null) return { ...saved, hideProjects: own };
-  const shown = new Set(
-    project.memberProjectRefs.map((ref) => JSON.stringify([ref.environmentId, ref.projectId])),
-  );
-  const hideProjects = readProjects()
-    .map(({ environmentId, id }) => [environmentId, id] as const)
-    .filter((pair) => !shown.has(JSON.stringify(pair)));
+  const projects = readProjects();
+  if (project === null && projects.every(isProjectInOpenSpace)) {
+    return { ...saved, hideProjects: own };
+  }
+  const isShown = (candidate: (typeof projects)[number]) =>
+    project === null
+      ? isProjectInOpenSpace(candidate)
+      : project.memberProjectRefs.some(
+          (ref) => ref.environmentId === candidate.environmentId && ref.projectId === candidate.id,
+        );
+  const hideProjects = projects
+    .filter((candidate) => !isShown(candidate))
+    .map(({ environmentId, id }) => [environmentId, id] as const);
   const scope: AppliedIssueScope = { applied: JSON.stringify(hideProjects), replaced: own };
   try {
     window.localStorage.setItem(ISSUE_SCOPE_KEY, JSON.stringify(scope));

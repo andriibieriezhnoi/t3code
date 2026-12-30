@@ -21,6 +21,7 @@ import { readProjects, readThreadShell, readVisibleThreadShells } from "./state/
 import { readEnvironment, readPrimaryEnvironmentId } from "./state/environments";
 import { environmentSummaries } from "./state/presentation";
 import { resolveThreadRouteTarget } from "./threadRoutes";
+import { homeProjects } from "~/fork/spaces/spaceFilters";
 
 /** The project whose draft the home page opens. */
 export function pickHomeProject(input: {
@@ -33,7 +34,7 @@ export function pickHomeProject(input: {
   } | null;
 }): EnvironmentProject | null {
   const recentProjects = sortScopedProjectsForSidebar(
-    input.projects.filter((project) => project.archivedAt == null),
+    homeProjects(input.projects.filter((project) => project.archivedAt == null)),
     input.threads,
     "updated_at",
   );
