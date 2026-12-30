@@ -505,6 +505,8 @@ import {
   makeThreadErrorSetter,
 } from "./ChatView.logic";
 
+import { ComposerProjectGlow } from "~/fork/accent/ComposerProjectGlow";
+
 const EMPTY_PROVIDERS: ServerProvider[] = [];
 const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
   "preparing",
@@ -4505,6 +4507,7 @@ export default function ChatView(props: ChatViewProps) {
                           inert={queuedRunEdit.isSaving}
                           aria-busy={queuedRunEdit.isSaving}
                         >
+                          <ComposerProjectGlow project={activeProject} />
                           <div className="relative z-10">
                             {showProviderSubagentBar ? (
                               <ProviderSubagentBar

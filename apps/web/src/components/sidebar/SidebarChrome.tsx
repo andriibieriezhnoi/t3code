@@ -42,8 +42,11 @@ import {
   SidebarTrigger,
   useSidebarMobile,
 } from "../ui/sidebar";
-import { readPullRequestListPreferences } from "../pullRequest/pullRequestListPreferences";
-import { readIssueListPreferences } from "../issue/issueListPreferences";
+import {
+  readScopedIssueSearch as readIssueListPreferences,
+  readScopedPullRequestSearch as readPullRequestListPreferences,
+} from "~/fork/lists/scopedListSearch";
+import { SidebarProjectTitle } from "~/fork/rail/SidebarProjectTitle";
 import { IssueGlyph } from "../issue/issuePresentation";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
@@ -87,10 +90,12 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         />
       </div>
       <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
-        <div className="flex shrink-0 items-center gap-1">
-          <SidebarBrand onBackdrop={backdropVariant !== null} />
+        <div className="flex max-w-full min-w-0 items-center gap-1">
+          <SidebarProjectTitle onBackdrop={backdropVariant !== null}>
+            <SidebarBrand onBackdrop={backdropVariant !== null} />
+          </SidebarProjectTitle>
           {isElectron ? (
-            <div className="hidden items-center md:flex">
+            <div className="hidden shrink-0 items-center md:flex">
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
               <HistoryNavigationButton direction="forward" onBackdrop={backdropVariant !== null} />
             </div>
@@ -351,7 +356,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
                 {isWrappedUnopened ? (
                   <span
                     aria-hidden
-                    className="absolute right-1 top-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
+                    className="absolute right-1 top-1 size-2 rounded-full bg-sidebar-muted-foreground ring-2 ring-sidebar"
                   />
                 ) : null}
               </>

@@ -307,8 +307,10 @@ import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-gro
 import { projectHasReadyProvider } from "@t3tools/client-runtime/state/new-thread-project";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
-import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
+import {
+  readScopedIssueSearch as readIssueListPreferences,
+  readScopedPullRequestSearch as readPullRequestListPreferences,
+} from "~/fork/lists/scopedListSearch";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";

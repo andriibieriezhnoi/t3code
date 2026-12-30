@@ -3,13 +3,15 @@ import { initializeGT } from "gt-react";
 import { loadOptionalChunk } from "../lib/chunkReloadGuard";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./locales";
 
+import { withForkTranslations } from "~/fork/i18n/forkTranslations";
+
 // English is the source text, so it never loads a chunk.
 async function loadTranslations(locale: string): Promise<unknown> {
   if (locale === DEFAULT_LOCALE) return {};
   const module: { default: unknown } = await loadOptionalChunk(
     () => import(`./translations/${locale}.json`),
   );
-  return module.default;
+  return withForkTranslations(locale, module.default);
 }
 
 initializeGT({

@@ -253,7 +253,11 @@ import {
   resolvePanelFilePath,
   threadPanelRoot,
 } from "./chat/ChatMarkdownMedia";
-import { MarkdownExternalLinkContent } from "./chat/MarkdownExternalLink";
+import {
+  MarkdownExternalLinkContent,
+  messageDraftActions,
+  slackLinkCopy,
+} from "~/fork/drafts/markdownHooks";
 import { MarkdownFileLink } from "./chat/MarkdownFileLink";
 import { canUseMarkdownFileShellActions } from "./chat/MarkdownFileLink.logic";
 import { markdownFileChips, type MarkdownLinkBase } from "./chat/markdownFileChips";
@@ -1793,7 +1797,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
         <a
           {...props}
           className={cn(props.className, pullRequestAutolink === "commit" && "font-mono")}
-          data-markdown-copy={pullRequestCopy}
+          data-markdown-copy={pullRequestCopy ?? slackLinkCopy(plainHastText(node), href)}
           data-markdown-image-link={!hasText || undefined}
           href={href}
           target={isSameDocumentLink ? undefined : "_blank"}
@@ -2269,6 +2273,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       isStreaming,
       onRunShellCommand,
       previewMarkdownFences,
+      threadRef,
     } = use(ChatMarkdownRendererContext);
     const text = use(ChatMarkdownTextContext);
     const codeBlock = extractCodeBlock(children);
@@ -2341,6 +2346,13 @@ const CHAT_MARKDOWN_COMPONENTS = {
             : undefined
         }
         isStreaming={isStreaming}
+        viewToggle={messageDraftActions(
+          codeBlock.code,
+          language,
+          fenceTitle,
+          isStreaming,
+          threadRef,
+        )}
       >
         {highlightedCode}
       </MarkdownCodeBlock>

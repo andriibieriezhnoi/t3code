@@ -118,7 +118,12 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
-import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
+import {
+  HAS_PROJECT_RAIL,
+  SidebarProjectRail,
+  SidebarFolderDrop,
+  useRailFolderMenu,
+} from "~/fork/rail/sidebarHooks";
 import {
   pickableProjectGroups,
   projectDisplayNamesByKey,
@@ -1428,6 +1433,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(readNewThreadProjectRef(scopeProjectRef(target.environmentId, target.id)));
   });
+  const railFolderMenu = useRailFolderMenu();
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1449,6 +1455,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              ...railFolderMenu.items(group),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1456,6 +1463,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ),
         );
         if (clicked._tag === "Failure") return;
+        if (railFolderMenu.handle(group, clicked.value)) return;
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
@@ -3782,7 +3790,27 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
   return (
-    <SidebarFolderDrop>
+    <SidebarFolderDrop
+      scopedProjects={scopedProjectGroups}
+      rail={
+        HAS_PROJECT_RAIL && projects.length > 0 ? (
+          <SidebarProjectRail
+            scopeGroups={scopeGroups}
+            projectScopeKeys={projectScopeKeys}
+            environments={environments}
+            excludedEnvironmentIds={excludedEnvironmentIds}
+            environmentMachineById={environmentMachineById}
+            primaryEnvironmentId={primaryEnvironmentId}
+            onChangeEnvironmentFilter={changeEnvironmentFilter}
+            onSetProjectScopeKeys={setProjectScopeKeys}
+            onToggleProjectScopeKey={toggleProjectScopeKey}
+            onProjectContextMenu={handleProjectFolderContextMenu}
+            onOpenAddProject={openAddProjectCommandPalette}
+            reorderableGroups={manualProjectOrder ? projectGroups : undefined}
+          />
+        ) : null
+      }
+    >
       <SidebarChromeHeader isElectron={isElectron} />
       <SidebarContent
         ref={sidebarContentRef}
@@ -3812,7 +3840,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             }}
           >
             <SidebarThreadHeader
-              hasProjects={projects.length > 0 || excludedIds.length > 0}
+              hasProjects={!HAS_PROJECT_RAIL && (projects.length > 0 || excludedIds.length > 0)}
               projectScope={
                 <SidebarProjectScopeMenu
                   triggerRef={projectScopeTriggerRef}
@@ -3847,7 +3875,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
-            {scopedProjectGroups.length > 0 && !showEmptyState ? (
+            {!HAS_PROJECT_RAIL && scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
                   label={<T>Show all projects</T>}

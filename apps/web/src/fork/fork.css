@@ -1,0 +1,151 @@
+/* Registered so a project switch can transition the glow's shape. */
+@property --project-glow-x {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --project-glow-y {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@theme inline {
+  /* A sunset sweep from the project's color through its neighboring hues. All hues turn the
+     same way, since opposite turns mix to mud. The --project-glow-x/y pair (0 to 1) places the
+     three pools of light, so each project has a shape and a switch morphs one into the next. */
+  --background-image-sidebar-project-glow:
+    radial-gradient(
+      calc(90% + 60% * var(--project-glow-y)) calc(30% + 22% * var(--project-glow-x)) at
+        calc(100% * var(--project-glow-x)) calc(22% * var(--project-glow-y)),
+      currentColor,
+      transparent
+    ),
+    radial-gradient(
+      calc(150% - 60% * var(--project-glow-y)) calc(28% + 20% * var(--project-glow-y)) at
+        calc(110% - 120% * var(--project-glow-x)) calc(32% + 36% * var(--project-glow-y)),
+      oklch(from currentColor l c calc(h - 45) / 90%),
+      transparent
+    ),
+    radial-gradient(
+      calc(100% + 50% * var(--project-glow-x)) calc(52% - 20% * var(--project-glow-x)) at
+        calc(100% * var(--project-glow-y)) 102%,
+      oklch(from currentColor l c calc(h - 90)),
+      transparent
+    );
+  /* Dark glass dulls color seen through it, so there the light sits on top of the glass, keeps to
+     the title and stays near one hue. The composer only gets a lit edge. */
+  --background-image-sidebar-project-glow-dark:
+    radial-gradient(
+      135% 34% at calc(100% * var(--project-glow-x)) -7%,
+      oklch(from currentColor calc(l - 0.08) calc(c * 1.1) h),
+      transparent
+    ),
+    radial-gradient(
+      110% 24% at calc(100% - 100% * var(--project-glow-x)) -3%,
+      oklch(from currentColor calc(l - 0.1) calc(c * 1.1) calc(h - 20) / 85%),
+      transparent
+    );
+  --background-image-composer-project-edge: linear-gradient(
+    90deg,
+    transparent calc(30% * var(--project-glow-x)),
+    currentColor calc(25% + 50% * var(--project-glow-x)),
+    transparent calc(70% + 30% * var(--project-glow-x))
+  );
+  --background-image-composer-project-glow:
+    radial-gradient(
+      calc(38% + 24% * var(--project-glow-y)) 160% at calc(40% * var(--project-glow-x))
+        calc(100% * var(--project-glow-y)),
+      currentColor,
+      transparent
+    ),
+    radial-gradient(
+      calc(60% - 22% * var(--project-glow-x)) 130% at calc(35% + 35% * var(--project-glow-x))
+        calc(120% - 140% * var(--project-glow-y)),
+      oklch(from currentColor l c calc(h - 45) / 90%),
+      transparent
+    ),
+    radial-gradient(
+      calc(36% + 24% * var(--project-glow-x)) 160% at calc(100% - 25% * var(--project-glow-y))
+        calc(100% * var(--project-glow-x)),
+      oklch(from currentColor l c calc(h - 90)),
+      transparent
+    );
+}
+
+/* The desktop sidebar is a glass panel over a soft neutral gray wash, flush
+   with the window on the left and rounded toward the chat.
+   The wash is static and already smooth, so the panel needs no backdrop-filter repaint cost. */
+[data-app-sidebar][data-slot="sidebar-container"] {
+  --sidebar-glass-fill: 62%;
+  --sidebar-glass-glow: 14%;
+  --sidebar-glass-edge: rgb(255 255 255 / 80%);
+  --sidebar-glass-shadow: 0 8px 24px rgb(0 0 0 / 8%), 0 1px 3px rgb(0 0 0 / 8%);
+  border-right-width: 0;
+  border-radius: 0 1rem 1rem 0;
+  background:
+    radial-gradient(
+      110% 48% at 0% 0%,
+      color-mix(in srgb, var(--sidebar-foreground) var(--sidebar-glass-glow), transparent),
+      transparent
+    ),
+    radial-gradient(
+      120% 52% at 15% 100%,
+      color-mix(in srgb, var(--sidebar-foreground) var(--sidebar-glass-glow), transparent),
+      transparent
+    ),
+    var(--background);
+
+  @variant dark {
+    html:not([data-theme-id]) & {
+      --sidebar: #1e1e1e;
+    }
+
+    --sidebar-glass-fill: 66%;
+    --sidebar-glass-glow: 20%;
+    --sidebar-glass-edge: rgb(255 255 255 / 14%);
+    --sidebar-glass-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  }
+
+  & > [data-slot="sidebar-inner"] {
+    overflow: hidden;
+    border-right: 1px solid color-mix(in srgb, var(--sidebar-foreground) 9%, transparent);
+    border-radius: inherit;
+    background-color: color-mix(in srgb, var(--sidebar) var(--sidebar-glass-fill), transparent);
+    box-shadow:
+      inset -1px 0 0 var(--sidebar-glass-edge),
+      var(--sidebar-glass-shadow);
+  }
+
+  /* A collapsed sidebar parks just past the window edge, where its shadow would still show. */
+  [data-slot="sidebar"][data-state="collapsed"] > & {
+    --sidebar-glass-shadow: 0 0 transparent;
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    --sidebar-glass-fill: 100%;
+    --sidebar-glass-glow: 0%;
+  }
+}
+
+/* Picking a project remounts the composer, so its glow opens out from the middle instead of
+   morphing. !important because the final shape is an inline style. */
+@starting-style {
+  [data-slot="composer-project-glow"] {
+    --project-glow-x: 0.5 !important;
+    --project-glow-y: 0.5 !important;
+    opacity: 0 !important;
+  }
+}
+
+/* Lifts the dark composer glass off the page. Themes bring their own values. */
+html:not([data-theme-id]) [data-slot="composer-shell"] {
+  @variant dark {
+    --chat-composer-glass-surface: color-mix(
+      in srgb,
+      var(--surface-raised) 93%,
+      var(--color-white)
+    );
+    --chat-composer-highlight: rgb(255 255 255 / 10%);
+  }
+}

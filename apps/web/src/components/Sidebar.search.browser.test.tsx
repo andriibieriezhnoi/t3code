@@ -14,6 +14,10 @@ import {
 } from "../../test/fakeEnvironment";
 import { openApp } from "../../test/openApp";
 
+vi.mock("~/fork/rail/sidebarHooks", async (stock) => ({
+  ...(await stock<object>()),
+  HAS_PROJECT_RAIL: false,
+}));
 vi.mock("~/environments/primary/auth", { spy: true });
 vi.mock("~/components/ThreadRouteView", () => ({ ThreadRouteView: () => null }));
 

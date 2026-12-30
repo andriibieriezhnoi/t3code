@@ -54,6 +54,8 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+import { ProjectAccentChip } from "~/fork/accent/ProjectAccentChip";
+
 interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
@@ -304,7 +306,7 @@ export const ChatHeader = memo(function ChatHeader({
     }
   };
   const projectLabel = activeProject ? (
-    <>
+    <ProjectAccentChip project={activeProject}>
       <ProjectFavicon
         project={activeProject}
         fallbackProjects={iconFallbacks}
@@ -316,7 +318,7 @@ export const ChatHeader = memo(function ChatHeader({
         showTitle={false}
         variant="cap-aligned"
       />
-    </>
+    </ProjectAccentChip>
   ) : null;
   return (
     <div

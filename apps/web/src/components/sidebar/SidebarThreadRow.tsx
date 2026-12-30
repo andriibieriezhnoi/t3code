@@ -173,6 +173,9 @@ import { visibleClock } from "~/lib/visibleClock";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 
+import { SidebarAgentCount } from "~/fork/agents/SidebarAgentCount";
+import { useQuestionStatus } from "~/fork/inbox/useQuestionStatus";
+
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
 // environment's map, and every memoized row, stable across them.
@@ -1121,12 +1124,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
 
-  const { isUnread, status, isWoke, topStatus } = resolveSidebarThreadStatus(
+  const { isUnread, status, isWoke, ...stock } = resolveSidebarThreadStatus(
     thread,
     lastVisitedAt,
     props.wokeAt,
     gt,
   );
+  const topStatus = useQuestionStatus(threadKey, isUnread && status === "ready") ?? stock.topStatus;
   const shouldRecede = shouldRecedeThreadListRow({
     status,
     isUnread,
@@ -1642,7 +1646,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         label={subagentsLabel}
       >
         <BotIcon aria-hidden className="size-3.5 shrink-0 text-icon-muted" />
-        {runningSubagents}
+        <SidebarAgentCount thread={thread} running={runningSubagents} />
       </SharedTooltipTrigger>
     ) : null;
   // The status takes the time's place, wherever the layout puts the time.

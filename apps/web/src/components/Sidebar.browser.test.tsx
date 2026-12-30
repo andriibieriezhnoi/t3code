@@ -58,6 +58,10 @@ import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
 
+vi.mock("~/fork/rail/sidebarHooks", async (stock) => ({
+  ...(await stock<object>()),
+  HAS_PROJECT_RAIL: false,
+}));
 vi.mock(import("../state/olderSettledShelf"), async (original) => {
   const actual = await original();
   return { ...actual, useOlderSettledShelf: vi.fn(actual.useOlderSettledShelf) };
