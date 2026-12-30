@@ -3,13 +3,11 @@ import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-groupi
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 import type { ContextMenuSource } from "@t3tools/contracts/ipc";
-import { useLocation, useNavigate } from "@tanstack/react-router";
 import { part, plural, useGT } from "gt-react";
 import {
   ChevronDownIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
-  InboxIcon,
   LayoutGridIcon,
   PlusIcon,
   SearchIcon,
@@ -33,16 +31,7 @@ import { readLocalApi } from "~/localApi";
 import { projectAccentClassName } from "~/fork/accent/projectAccent";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { useUiStateStore } from "~/uiStateStore";
-import { projectActivityAtom } from "./projectActivity";
-import {
-  NEXT_WAITING_SHORTCUT_LABEL,
-  useNextWaitingShortcut,
-} from "~/fork/inbox/nextWaitingShortcut";
-import {
-  projectGroupsByRef,
-  projectRefKey,
-  useWaitingThreads,
-} from "~/fork/inbox/useWaitingThreads";
+import { projectActivityAtom, projectRefKey } from "./projectActivity";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { Input } from "~/components/ui/input";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
@@ -52,6 +41,7 @@ import {
   PROJECT_SWITCH_SHORTCUT_LABEL,
   ProjectQuickSwitch,
 } from "./ProjectQuickSwitch";
+import { unreadProjectsAtom } from "./unreadProjects";
 import { buildProjectRailSections } from "./projectRail.logic";
 import {
   type ProjectRailFolder,
@@ -107,7 +97,7 @@ function RailButton(props: {
   readonly text?: string | undefined;
   readonly shortcut?: string | null | undefined;
   readonly selected?: boolean | undefined;
-  readonly attentionCount?: number | undefined;
+  readonly unread?: boolean | undefined;
   readonly onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   readonly onContextMenu?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   readonly drag?: RailDragHandlers | undefined;
@@ -117,7 +107,6 @@ function RailButton(props: {
 }) {
   const expanded = use(RailExpandedContext);
   const drag = props.drag;
-  const attentionCount = props.attentionCount ?? 0;
   return (
     <div className={cn("relative flex w-full shrink-0 justify-center", expanded && "px-2")}>
       <span
@@ -157,7 +146,7 @@ function RailButton(props: {
               railButtonClassName(expanded),
               props.selected &&
                 "bg-sidebar-row-selected text-sidebar-foreground ring-1 ring-inset ring-sidebar-border",
-              attentionCount > 0 && "text-sidebar-foreground",
+              props.unread && "font-semibold text-sidebar-foreground",
               drag?.dropTarget && "bg-sidebar-row-hover ring-2 ring-inset ring-primary/70",
             )}
           >
@@ -176,16 +165,14 @@ function RailButton(props: {
                 {props.text ?? props.label}
               </span>
             ) : null}
-            {attentionCount > 0 ? (
+            {props.unread ? (
               <span
                 aria-hidden
                 className={cn(
-                  "pointer-events-none grid h-4 min-w-4 place-items-center rounded-full bg-sidebar-muted-foreground px-1 text-3xs font-semibold text-sidebar tabular-nums",
-                  !expanded && "absolute -top-1 -right-1 ring-2 ring-sidebar",
+                  "pointer-events-none size-2 shrink-0 rounded-full bg-sidebar-foreground",
+                  !expanded && "absolute top-0 right-0 ring-2 ring-sidebar",
                 )}
-              >
-                {attentionCount}
-              </span>
+              />
             ) : null}
           </button>
         }
@@ -286,7 +273,7 @@ export interface SidebarProjectRailProps {
   readonly reorderableGroups: readonly SidebarProjectSnapshot[] | undefined;
 }
 
-/** Slack-style column of projects; clicking one opens its home and scopes the thread list to it. */
+/** Slack-style column of projects; clicking one scopes the thread list to it. */
 export function SidebarProjectRail({
   scopeGroups,
   projectScopeKeys,
@@ -302,33 +289,19 @@ export function SidebarProjectRail({
   reorderableGroups,
 }: SidebarProjectRailProps) {
   const gt = useGT();
-  const navigate = useNavigate();
-  const onInbox = useLocation({
-    select: (location) => location.pathname === "/inbox" && !("project" in location.search),
-  });
-  const waiting = useWaitingThreads().filter(
-    (entry) => !excludedEnvironmentIds.has(entry.thread.environmentId),
-  );
-  useNextWaitingShortcut(waiting);
-  const groupByRef = projectGroupsByRef(scopeGroups);
-  const waitingCounts = new Map<string, number>();
-  for (const entry of waiting) {
-    const key = groupByRef.get(projectRefKey(entry.thread))?.projectKey;
-    if (key !== undefined) waitingCounts.set(key, (waitingCounts.get(key) ?? 0) + 1);
-  }
   const { canExpand, expanded } = useProjectRailWidth();
   const setExpanded = useProjectRailStore((state) => state.setExpanded);
   const folders = useProjectRailStore((state) => state.folders);
   const folderIdByProjectKey = useProjectRailStore((state) => state.folderIdByProjectKey);
   const moveProject = useProjectRailStore((state) => state.moveProject);
   const activity = useAtomValue(projectActivityAtom);
+  const unreadProjects = useAtomValue(unreadProjectsAtom);
   const idleBefore = Date.parse(useNowMinute()) - IDLE_AFTER_MS;
   const sections = buildProjectRailSections({
     groups: scopeGroups,
     folders,
     folderIdByProjectKey,
     isInUse: (group) =>
-      waitingCounts.has(group.projectKey) ||
       group.memberProjects.some(
         (member) =>
           Math.max(
@@ -347,7 +320,6 @@ export function SidebarProjectRail({
   const [openIdle, setOpenIdle] = useState<ReadonlySet<string>>(new Set());
   const openProject = (project: SidebarProjectSnapshot) => {
     onSetProjectScopeKeys([project.projectKey]);
-    void navigate({ to: "/inbox", search: { project: project.projectKey } });
   };
   const [draggedKey, setDraggedKey] = useState<string | null>(null);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
@@ -414,19 +386,15 @@ export function SidebarProjectRail({
       },
     );
   const renderProject = (project: SidebarProjectSnapshot) => {
-    const waitingCount = waitingCounts.get(project.projectKey) ?? 0;
     const pinnedIndex = pinnedGroups.indexOf(project);
+    const unread = project.memberProjectRefs.some((ref) => unreadProjects.has(projectRefKey(ref)));
     return (
       <RailButton
         key={project.projectKey}
-        label={
-          waitingCount > 0
-            ? gt`${{ project: project.displayName }}: needs your reply`
-            : project.displayName
-        }
+        label={unread ? gt`${{ project: project.displayName }}, unread` : project.displayName}
         text={project.displayName}
+        unread={unread}
         shortcut={pinnedIndex === -1 ? null : pinnedProjectShortcutLabel(pinnedIndex)}
-        attentionCount={waitingCount}
         selected={projectScopeKeys.includes(project.projectKey)}
         onClick={(event) => {
           if (event.shiftKey) onToggleProjectScopeKey(project.projectKey);
@@ -470,20 +438,6 @@ export function SidebarProjectRail({
         )}
       >
         <RailButton
-          label={
-            waiting.length > 0
-              ? gt`Waiting on you: ${{ count: waiting.length }}`
-              : gt`Waiting on you`
-          }
-          text={gt`Waiting on you`}
-          shortcut={NEXT_WAITING_SHORTCUT_LABEL}
-          attentionCount={waiting.length}
-          selected={onInbox}
-          onClick={() => void navigate({ to: "/inbox" })}
-        >
-          <InboxIcon className="size-4.5 shrink-0" />
-        </RailButton>
-        <RailButton
           label={gt`All projects`}
           selected={projectScopeKeys.length === 0}
           onClick={() => onSetProjectScopeKeys([])}
@@ -501,8 +455,7 @@ export function SidebarProjectRail({
         <div
           className={cn(
             "flex min-h-0 w-full flex-1 flex-col overflow-y-auto",
-            // Room for the badge that sticks out of the first narrow tile.
-            expanded ? "gap-0.5" : "-mt-1.5 gap-2.5 pt-1.5 [scrollbar-width:none]",
+            expanded ? "gap-0.5" : "gap-2.5 [scrollbar-width:none]",
           )}
         >
           {scopeGroups.filter((group) => group.isScratch).map(renderProject)}

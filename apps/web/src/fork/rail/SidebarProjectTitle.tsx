@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
@@ -12,13 +11,11 @@ export function SidebarProjectTitle(props: {
   const project = useSoleScopedProject();
   if (project === null) return props.children;
   return (
-    <Link
+    <div
       className={cn(
-        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 min-w-0 items-center rounded-md text-sm font-semibold tracking-tight outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
+        "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 min-w-0 items-center text-sm font-semibold tracking-tight md:flex",
         props.onBackdrop ? "text-white" : "text-foreground",
       )}
-      search={{ project: project.projectKey }}
-      to="/inbox"
     >
       <span
         key={project.projectKey}
@@ -27,6 +24,6 @@ export function SidebarProjectTitle(props: {
       >
         {project.displayName}
       </span>
-    </Link>
+    </div>
   );
 }

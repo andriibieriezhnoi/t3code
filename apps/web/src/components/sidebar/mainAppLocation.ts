@@ -15,7 +15,6 @@ export function isAppModalPage(pathname: string) {
 }
 
 export function isSidebarUtilityPage(pathname: string) {
-  if (/^\/inbox\/?$/.test(pathname)) return true;
   return (
     pathname.startsWith("/projects/") ||
     /^\/(pull-requests|issues|workflows|wrapped)\/?$/.test(pathname)

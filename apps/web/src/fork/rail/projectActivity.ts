@@ -3,6 +3,11 @@ import * as Atom from "effect/reactivity/Atom";
 
 import { environmentThreadShells } from "~/state/threads";
 
+export const projectRefKey = (ref: {
+  readonly environmentId: string;
+  readonly projectId: string;
+}): string => `${ref.environmentId}:${ref.projectId}`;
+
 // `updatedAt` also moves for background syncs, so only messages and runs count.
 function threadActivityMs(thread: EnvironmentThreadShell): number {
   return Math.max(
@@ -19,7 +24,7 @@ function threadActivityMs(thread: EnvironmentThreadShell): number {
 export const projectActivityAtom = Atom.make((get): ReadonlyMap<string, number> => {
   const activity = new Map<string, number>();
   for (const thread of get(environmentThreadShells.quietThreadShellsAtom)) {
-    const key = `${thread.environmentId}:${thread.projectId}`;
+    const key = projectRefKey(thread);
     activity.set(key, Math.max(activity.get(key) ?? 0, threadActivityMs(thread)));
   }
   return activity;

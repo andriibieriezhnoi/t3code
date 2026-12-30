@@ -5,12 +5,11 @@ import { useEffect, useState } from "react";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { isMacPlatform } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
-import { projectActivityAtom } from "./projectActivity";
+import { projectActivityAtom, projectRefKey } from "./projectActivity";
 import { primaryServerKeybindingsAtom } from "~/state/server";
 import type { CommandPaletteActionItem } from "~/components/CommandPalette.logic";
 import { CommandPaletteContent } from "~/components/CommandPaletteContent";
 import { CommandPaletteResults } from "~/components/CommandPaletteResults";
-import { projectRefKey } from "~/fork/inbox/useWaitingThreads";
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import { CommandDialog, CommandDialogPopup } from "~/components/ui/command";
 
@@ -32,7 +31,8 @@ interface ProjectQuickSwitchProps {
 /** Finds a project by name from the keyboard, idle ones included. */
 export function ProjectQuickSwitch(props: ProjectQuickSwitchProps) {
   const onKeyDown = useStableCallback((event: KeyboardEvent) => {
-    if (event.repeat || event.shiftKey) return;
+    // Settings claims the keys while it records a shortcut.
+    if (event.defaultPrevented || event.repeat || event.shiftKey) return;
     // `code` keeps the shortcut on the same key in the Russian layout and under Option.
     if (event.altKey && event.code === "KeyP" && (onMac ? event.metaKey : event.ctrlKey)) {
       event.preventDefault();

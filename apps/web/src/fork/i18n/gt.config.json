@@ -1,6 +1,0 @@
-{
-  "defaultLocale": "en",
-  "locales": ["ru"],
-  "src": ["src/fork/**/*.{ts,tsx}", "src/routes/_chat.inbox.tsx"],
-  "files": { "gt": { "output": "src/fork/i18n/[locale].json" } }
-}

@@ -174,7 +174,7 @@ import { useThreadHasUnsentDraft } from "../../composerDraftStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 
 import { SidebarAgentCount } from "~/fork/agents/SidebarAgentCount";
-import { useQuestionStatus } from "~/fork/inbox/useQuestionStatus";
+import { useQuestionStatus } from "~/fork/question/useQuestionStatus";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
 // status and auth on every provider; leaving those out keeps each
@@ -1130,7 +1130,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     props.wokeAt,
     gt,
   );
-  const topStatus = useQuestionStatus(threadKey, isUnread && status === "ready") ?? stock.topStatus;
+  const topStatus = useQuestionStatus(thread, isUnread && status === "ready") ?? stock.topStatus;
   const shouldRecede = shouldRecedeThreadListRow({
     status,
     isUnread,
@@ -1431,9 +1431,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       status === "request"
                     ? "text-foreground"
                     : isUnread
-                      ? "text-muted-foreground"
+                      ? "text-foreground"
                       : "text-secondary-label/70",
               ),
+        isUnread && !shouldRecede && "font-semibold",
       )}
       dir={textDirection(thread.title)}
     >
